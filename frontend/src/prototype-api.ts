@@ -2057,6 +2057,7 @@ interface Lead {
   email: string;
   phone: string;
   wechat: string;
+  whatsapp?: string;
   source: string;
   sourceType?: string;
   sourceChannel?: string;
@@ -5262,7 +5263,7 @@ function renderProfile(user = state.user) {
 }
 
 function collectDevelopmentEmailDraft() {
-  const sender = qs<HTMLInputElement>("#profileSenderName")?.value.trim() || state.user?.name || "GoodJob Sales";
+  const sender = qs<HTMLInputElement>("#profileSenderName")?.value.trim() || state.user?.name || "SeekTrace Sales";
   const from = qs<HTMLInputElement>("#profileOutboundEmail")?.value.trim() || state.user?.outboundEmail || "";
   const signature = qs<HTMLTextAreaElement>("#profileEmailSignature")?.value.trim() || "";
   return {
@@ -5278,7 +5279,7 @@ function collectDevelopmentEmailDraft() {
 
 function generateDevelopmentEmailDraft() {
   const company = qs<HTMLInputElement>("#devEmailCompany")?.value.trim() || "your company";
-  const sender = qs<HTMLInputElement>("#profileSenderName")?.value.trim() || state.user?.name || "GoodJob Sales";
+  const sender = qs<HTMLInputElement>("#profileSenderName")?.value.trim() || state.user?.name || "SeekTrace Sales";
   const signature = qs<HTMLTextAreaElement>("#profileEmailSignature")?.value.trim() || `Best regards,\n${sender}`;
   const body = [
     `Dear ${company} team,`,
@@ -7292,7 +7293,7 @@ function renderLeadDrawer(
   const sourceEvent = sourceEvents[0];
   const fields: Array<[string, string]> = [
     ["联系人", lead.contact || "—"], ["国家/地区", lead.country || "—"], ["邮箱", lead.email || "—"],
-    ["电话", lead.phone || "—"], ["微信", lead.wechat || "—"], ["预估金额", amount(lead.estimatedAmount || 0)]
+    ["电话", lead.phone || "—"], ["WhatsApp", lead.whatsapp || "—"], ["预估金额", amount(lead.estimatedAmount || 0)]
   ];
   const sourceFields: Array<[string, string]> = [
     ["来源类型", sourceTypeText(sourceEvent?.sourceType || lead.sourceType)],
@@ -7674,7 +7675,7 @@ async function createLead(form: HTMLFormElement) {
     country: String(data.get("country") || ""),
     email: String(data.get("email") || ""),
     phone: String(data.get("phone") || ""),
-    wechat: String(data.get("wechat") || ""),
+    whatsapp: String(data.get("whatsapp") || ""),
     source: String(data.get("source") || "手动录入"),
     sourceType: String(data.get("sourceType") || "outbound"),
     sourceChannel: String(data.get("sourceChannel") || "manual"),
@@ -8616,7 +8617,7 @@ function launchCustomerContact(customer: Customer, channel: "email" | "phone" | 
       openCustomerModal(customer);
       return;
     }
-    window.location.href = `mailto:${contacts.email}?subject=${encodeURIComponent(`GoodJob CRM · ${customer.company}`)}`;
+    window.location.href = `mailto:${contacts.email}?subject=${encodeURIComponent(`SeekTrace CRM · ${customer.company}`)}`;
     return;
   }
   if (channel === "phone") {
@@ -11395,7 +11396,7 @@ async function exportCommission() {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, summarySheet, "人员月度汇总");
   XLSX.utils.book_append_sheet(workbook, detailSheet, "逐笔计提明细");
-  XLSX.writeFile(workbook, `GoodJob-提成对账-${state.commissionMonth}.xlsx`);
+  XLSX.writeFile(workbook, `SeekTrace-提成对账-${state.commissionMonth}.xlsx`);
   toast(`已导出 ${result.exportJob.rows} 行提成对账数据`);
 }
 
@@ -13627,7 +13628,7 @@ async function exportCustomers() {
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "客户清单");
-    XLSX.writeFile(workbook, `GoodJob客户清单-${Date.now()}.xlsx`);
+    XLSX.writeFile(workbook, `SeekTrace客户清单-${Date.now()}.xlsx`);
     state.jobs.unshift(result.job);
     renderJobs(state.jobs);
     toast(`客户已导出：${rows.length} 行`);
@@ -13640,7 +13641,7 @@ function downloadCustomerTemplate() {
   const worksheet = XLSX.utils.aoa_to_sheet([["公司名", "国家", "联系人", "电话", "邮箱", "官网", "阶段", "预计金额", "健康度", "下一提醒"]]);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "客户导入模板");
-  XLSX.writeFile(workbook, "GoodJob客户导入模板.xlsx");
+  XLSX.writeFile(workbook, "SeekTrace客户导入模板.xlsx");
   toast("客户导入模板已下载");
 }
 
@@ -14496,7 +14497,7 @@ async function exportQuestionBank() {
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "基础题库");
-    XLSX.writeFile(workbook, `GoodJob基础题库-${Date.now()}.xlsx`);
+    XLSX.writeFile(workbook, `SeekTrace基础题库-${Date.now()}.xlsx`);
     toast(`题库已导出：${rows.length} 道题`);
   } catch (error) {
     toast(error instanceof Error ? error.message : "题库导出失败", "error");
@@ -16852,7 +16853,7 @@ function renderProspectMailPreview() {
   const preview = qs<HTMLElement>("#prospectMailPreview");
   const item = selectedProspect();
   if (!preview) return;
-  const sender = state.user?.emailSenderName || state.user?.name || "GoodJob Sales";
+  const sender = state.user?.emailSenderName || state.user?.name || "SeekTrace Sales";
   const from = state.user?.outboundEmail || "";
   preview.textContent = [
     `From: ${sender}${from ? ` <${from}>` : " <未绑定发件邮箱>"}`,
@@ -16869,8 +16870,8 @@ function generateProspectMailDraft() {
     toast("请先选择一条搜客线索", "error");
     return;
   }
-  const sender = state.user?.emailSenderName || state.user?.name || "GoodJob Sales";
-  const signature = state.user?.emailSignature?.trim() || `Best regards,\n${sender}\nGoodJob Sales Team`;
+  const sender = state.user?.emailSenderName || state.user?.name || "SeekTrace Sales";
+  const signature = state.user?.emailSignature?.trim() || `Best regards,\n${sender}\nSeekTrace Sales Team`;
   const mailTo = qs<HTMLInputElement>("#prospectMailTo");
   const subject = qs<HTMLInputElement>("#prospectMailSubject");
   const body = qs<HTMLTextAreaElement>("#prospectMailBody");
@@ -16887,7 +16888,7 @@ function generateProspectMailDraft() {
       `Dear ${item.company} team,`,
       "",
       `I noticed your company is active in ${item.business || "international sourcing and distribution"}${item.country ? ` in ${item.country}` : ""}.`,
-      "GoodJob supports overseas buyers with product selection, specifications, certificates, quotations and sample coordination.",
+      "SeekTrace supports overseas buyers with product selection, specifications, certificates, quotations and sample coordination.",
       "",
       "May I know which product categories you are currently sourcing, and whether you have any upcoming project requirements?",
       "",
@@ -22878,7 +22879,7 @@ function exportLeadFinderRows() {
   })));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "智能搜客结果");
-  XLSX.writeFile(workbook, `GoodJob智能搜客结果-${Date.now()}.xlsx`);
+  XLSX.writeFile(workbook, `SeekTrace智能搜客结果-${Date.now()}.xlsx`);
   toast("搜客结果已导出");
 }
 
@@ -23927,7 +23928,7 @@ function renderExecutiveReport(report: ExecutiveReport) {
     if (node) node.innerHTML = value;
   };
   setText("#reportPeriod", `${report.title} · ${report.period.label}`);
-  setText("#reportGeneratedAt", `GoodJob CRM · 生成于 ${generatedText}`);
+  setText("#reportGeneratedAt", `SeekTrace CRM · 生成于 ${generatedText}`);
   setText("#reportHeadline", report.headline);
   setText("#reportHeroNote", state.reportNote || report.note);
   setText("#reportScope", `范围：${report.scope.label}`);
@@ -24057,7 +24058,7 @@ async function exportReport() {
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "GoodJob-CRM-经营汇报.txt";
+  link.download = "SeekTrace-CRM-经营汇报.txt";
   link.click();
   URL.revokeObjectURL(link.href);
   toast("汇报已生成下载");
@@ -25558,12 +25559,12 @@ async function loadProductConfig() {
     const response = await fetch("/product-config.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const config = await response.json() as { productName?: string; version?: string };
-    const productName = String(config.productName || "GoodJob CRM").trim();
+    const productName = String(config.productName || "SeekTrace CRM").trim();
     const version = String(config.version || "").trim();
     if (versionNode) versionNode.textContent = version ? `${productName} · 版本 ${version}` : productName;
     if (version) document.title = `${productName} ${version} · 外贸客户管理系统`;
   } catch {
-    if (versionNode) versionNode.textContent = "GoodJob CRM";
+    if (versionNode) versionNode.textContent = "SeekTrace CRM";
   }
 }
 
@@ -25691,10 +25692,10 @@ let pendingUpdateCredits: string | null = null;
 
 // 默认鸣谢内容 (编译进 JS, 永远存在, 不会被更新覆盖)
 const DEFAULT_CREDITS = `<div style="text-align:center;margin-bottom:16px;">
-  <div style="font-size:18px;font-weight:600;color:var(--accent,#3157d5);margin-bottom:4px;">GoodJob CRM</div>
+  <div style="font-size:18px;font-weight:600;color:var(--accent,#3157d5);margin-bottom:4px;">SeekTrace CRM</div>
   <div style="font-size:12px;color:var(--text-2,#999);">外贸客户关系管理系统</div>
 </div>
-<p style="margin-bottom:12px;">感谢您使用 GoodJob CRM，即将开始更新。本软件在开发过程中使用了以下开源项目，在此表示感谢：</p>
+<p style="margin-bottom:12px;">感谢您使用 SeekTrace CRM，即将开始更新。本软件在开发过程中使用了以下开源项目，在此表示感谢：</p>
 <div style="background:var(--surface-2,#f5f7fa);border-radius:8px;padding:12px 16px;margin-bottom:12px;">
   <div style="font-weight:600;margin-bottom:8px;font-size:13px;">开源依赖</div>
   <div style="font-size:12px;line-height:2;color:var(--text-2,#666);">

@@ -2572,6 +2572,7 @@ const leadWritableSchema = z.object({
   email: z.string().optional().default(""),
   phone: z.string().optional().default(""),
   wechat: z.string().optional().default(""),
+  whatsapp: z.string().optional().default(""),
   source: z.string().optional().default("手动录入"),
   intent: z.enum(["高", "中", "低"]).optional().default("中"),
   stage: z.string().optional().default("新线索"),
@@ -2612,6 +2613,7 @@ function createLeadFromSource(user: SessionUser, input: LeadIntake) {
     email: input.email,
     phone: input.phone,
     wechat: input.wechat,
+    whatsapp: input.whatsapp || "",
     source: input.source,
     sourceType: input.sourceType,
     sourceChannel,
@@ -3503,16 +3505,24 @@ app.post("/api/leads", requireAuth, asyncRoute(async (req, res) => {
   res.json({ lead, sourceEvent, duplicate });
 }));
 
-app.post("/api/leads/ingest", requireAuth, asyncRoute(async (req, res) => {
-  const schema = leadWritableSchema.extend({
-    occurredAt: z.string().datetime().optional(),
-    rawPayload: z.unknown().optional()
-  });
-  const body = schema.parse(req.body);
-  const result = createLeadFromSource(req.user!, body);
-  await getStore().persist();
-  res.status(result.duplicate ? 200 : 201).json(result);
-}));
+app.post("/api/leads/ingest", (req, res, next) => {
+  const secret = req.header("X-Lead-Secret");
+  const expected = process.env.LEAD_INGEST_SECRET;
+  if (expected && secret && secret === expected) {
+    const systemUser = getStore().users.find((u) => u.id === "u_admin");
+    return asyncRoute(async (req, res) => {
+      const schema = leadWritableSchema.extend({
+        occurredAt: z.string().datetime().optional(),
+        rawPayload: z.unknown().optional()
+      });
+      const body = schema.parse(req.body);
+      const result = createLeadFromSource(systemUser as SessionUser, body);
+      await getStore().persist();
+      res.status(result.duplicate ? 200 : 201).json(result);
+    })(req, res, next);
+  }
+  return requireAuth(req, res, next);
+});
 
 app.patch("/api/leads/:id", requireAuth, asyncRoute(async (req, res) => {
   const schema = leadWritableSchema.partial().extend({
@@ -7873,6 +7883,7 @@ app.post("/api/tools/ocr/jobs/:id/sync-lead", requireAuth, asyncRoute(async (req
     email: job.fields.email || "",
     phone: job.fields.phone || job.fields.whatsapp || "",
     wechat: job.fields.wechat || "",
+    whatsapp: job.fields.whatsapp || "",
     source: "名片 OCR",
     sourceType: "offline",
     sourceChannel: "ocr",
