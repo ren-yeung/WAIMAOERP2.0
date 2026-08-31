@@ -4702,6 +4702,7 @@ const leadWritableSchema = z.object({
   email: z.string().optional().default(""),
   phone: z.string().optional().default(""),
   wechat: z.string().optional().default(""),
+  whatsapp: z.string().optional(),
   source: z.string().optional().default("手动录入"),
   intent: z.enum(["高", "中", "低"]).optional().default("中"),
   stage: z.string().optional().default("新线索"),
@@ -4742,6 +4743,7 @@ function createLeadFromSource(user: SessionUser, input: LeadIntake) {
     email: input.email,
     phone: input.phone,
     wechat: input.wechat,
+    whatsapp: input.whatsapp || "",
     source: input.source,
     sourceType: input.sourceType,
     sourceChannel,
@@ -6077,13 +6079,22 @@ app.post("/api/leads", requireAuth, asyncRoute(async (req, res) => {
   res.json({ lead, sourceEvent, duplicate });
 }));
 
-app.post("/api/leads/ingest", requireAuth, asyncRoute(async (req, res) => {
+app.post("/api/leads/ingest", asyncRoute(async (req, res) => {
   const schema = leadWritableSchema.extend({
     occurredAt: z.string().datetime().optional(),
     rawPayload: z.unknown().optional()
   });
+  const secret = req.header("X-Lead-Secret");
+  let actor = req.user;
+  if (secret && process.env.LEAD_INGEST_SECRET && secret === process.env.LEAD_INGEST_SECRET) {
+    actor = { id: "u_admin", role: "admin", teamId: "all" } as unknown as SessionUser;
+  }
+  if (!actor) {
+    res.status(401).json({ message: "未授权：缺少登录凭据或 X-Lead-Secret" });
+    return;
+  }
   const body = schema.parse(req.body);
-  const result = createLeadFromSource(req.user!, body);
+  const result = createLeadFromSource(actor, body);
   await getStore().persist();
   res.status(result.duplicate ? 200 : 201).json(result);
 }));

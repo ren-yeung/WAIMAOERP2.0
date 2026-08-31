@@ -8,12 +8,16 @@ backups/
 *.sql.gz
 node_modules/
 dist/
+dist_build_old_*/
+_old_dist_trash*/
+.compare/
 test-results/
 playwright-report/
 *.log
 backend/.wwebjs_auth/
 backend/uploads/
 dist-packages/
+backend/packages/
 
 # Local build/runtime artifacts and packaged binaries
 .build-windows-portable/

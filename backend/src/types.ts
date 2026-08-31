@@ -829,6 +829,7 @@ export interface Lead {
   email: string;
   phone: string;
   wechat: string;
+  whatsapp?: string;
   source: string;
   intent: string;
   stage: string;
